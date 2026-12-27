@@ -1,0 +1,870 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Santa's Wildcat</title>
+<style>
+*{box-sizing:border-box}
+:root{--red:#e31b23;--red-dark:#8f0a12;--black:#0b0b0d;--ink:#16161a;--gold:#ffc83d;--white:#fff}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--black);color:var(--white);font-family:"Segoe UI",system-ui,-apple-system,Roboto,sans-serif;-webkit-user-select:none;user-select:none;touch-action:manipulation}
+
+/* Bleed: the stage is larger than the screen so the card window always lands on artwork */
+.stage{position:fixed;inset:-12vh -12vw;overflow:hidden;background:radial-gradient(ellipse at 50% 40%,#2a0408 0%,#0d0a0c 60%,#050506 100%)}
+#rays{position:absolute;left:50%;top:45%;width:220vmax;height:220vmax;transform:translate(-50%,-50%);background:repeating-conic-gradient(from 0deg,rgba(227,27,35,.22) 0deg 7deg,transparent 7deg 20deg);animation:spin 90s linear infinite;pointer-events:none;opacity:.7}
+@keyframes spin{to{transform:translate(-50%,-50%) rotate(360deg)}}
+.glow{position:absolute;left:50%;top:45%;width:110vmax;height:110vmax;transform:translate(-50%,-50%);background:radial-gradient(circle,rgba(255,50,64,.28),transparent 60%);animation:pulse 4.5s ease-in-out infinite;pointer-events:none}
+@keyframes pulse{50%{opacity:.55;transform:translate(-50%,-50%) scale(1.08)}}
+#snow{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+
+/* Arena: stands, roof and LED ribbon behind the court */
+#arena{position:absolute;left:0;right:0;top:0;height:72%;opacity:0;transition:opacity 1.6s;pointer-events:none;background:linear-gradient(#070708 0%,#1b0407 55%,#3a0a10 100%)}
+#arena::before{content:"";position:absolute;inset:0;background:radial-gradient(circle at 50% 8%,rgba(255,240,200,.35),transparent 45%)}
+#arena.on{opacity:1}
+/* Steep bowl of seats on three sides, LED ribbon screen above, lit roof truss, like RAC Arena */
+#arena .roof{position:absolute;left:-6%;right:-6%;top:-3%;height:12%;background:repeating-linear-gradient(90deg,#1c1c21 0 46px,#0a0a0d 46px 49px);border-bottom:3px solid #e31b23}
+#arena .roof::after{content:"";position:absolute;inset:0;background:radial-gradient(circle,#fff6d6 0 2px,transparent 3px) 0 50%/34px 100% repeat-x;opacity:.85}
+#arena .ribbon{position:absolute;left:12%;right:12%;top:28%;height:6%;background:#0a0203;border:2px solid #ff2a36;box-shadow:0 0 18px rgba(227,27,35,.8),inset 0 0 12px rgba(227,27,35,.5);overflow:hidden;border-radius:3px;display:flex;align-items:center}
+#arena .ribbon span{display:inline-block;white-space:nowrap;font-weight:900;font-style:italic;color:#ff3b45;text-shadow:0 0 8px #ff1f2b;font-size:12px;letter-spacing:3px;animation:ribbon 22s linear infinite}
+@keyframes ribbon{to{transform:translateX(-50%)}}
+#arena .stand{position:absolute;background:repeating-linear-gradient(180deg,#7a0f19 0 8px,#2a0508 8px 11px,#b3121c 11px 13px,#1a0406 13px 16px);overflow:hidden;box-shadow:inset 0 0 30px rgba(0,0,0,.6)}
+#arena .stand::after{content:"";position:absolute;inset:0;background:radial-gradient(circle,#fff 0 1.2px,transparent 1.8px) 0 0/9px 9px,radial-gradient(circle,#ffc83d 0 1px,transparent 1.6px) 4px 4px/13px 11px;opacity:.55}
+#arena .back{left:6%;right:6%;top:30%;height:62%;transform:perspective(420px) rotateX(32deg);transform-origin:50% 100%;border-radius:4px}
+#arena .left{left:-12%;width:30%;top:30%;height:60%;transform:perspective(420px) rotateY(38deg);transform-origin:100% 50%}
+#arena .right{right:-12%;width:30%;top:30%;height:60%;transform:perspective(420px) rotateY(-38deg);transform-origin:0 50%}
+#arena .stand{pointer-events:auto;cursor:pointer}
+/* Scoreboard hanging over the court */
+#scoreboard{position:absolute;left:50%;top:14%;transform:translateX(-50%);width:44%;min-width:170px;background:#050506;border:3px solid #c8ccd4;border-radius:6px;box-shadow:0 0 20px rgba(255,80,80,.35);padding:6px 10px 7px;text-align:center;font-family:"Consolas","Courier New",monospace;color:#ff4a4a;z-index:2}
+#scoreboard .clock{font-size:11px;color:#ffc83d;letter-spacing:2px}
+#scoreboard .row{display:flex;justify-content:space-around;align-items:center;font-weight:900;font-size:22px;letter-spacing:2px;text-shadow:0 0 8px #ff2a2a}
+#scoreboard .score{display:inline-block;min-width:32px}
+#scoreboard .score.bump{animation:bump .6s ease-out}
+@keyframes bump{40%{transform:scale(1.35);color:#fff}}
+#scoreboard .names{display:flex;justify-content:space-around;font-size:10px;color:#ffd0d0;letter-spacing:1px;margin-top:2px;text-transform:uppercase}
+/* Crowd: cheer text pops up and the seats flash */
+.cheerText{position:absolute;left:50%;top:44%;transform:translateX(-50%);font-weight:900;font-style:italic;text-transform:uppercase;font-size:22px;color:#ffc83d;text-shadow:0 0 14px rgba(255,200,61,.8),0 3px 6px #000;white-space:nowrap;pointer-events:none;animation:cheerUp 1.6s ease-out forwards;z-index:6}
+@keyframes cheerUp{0%{opacity:0;transform:translate(-50%,10px) scale(.7)}20%{opacity:1;transform:translate(-50%,0) scale(1.1)}100%{opacity:0;transform:translate(-50%,-40px) scale(1)}}
+#arena.cheer .stand::after{animation:crowdFlash .5s ease-in-out 4}
+@keyframes crowdFlash{50%{opacity:1;filter:brightness(1.8)}}
+
+/* Court */
+#court{position:absolute;left:50%;bottom:-4%;width:150%;height:52%;transform:translateX(-50%) perspective(600px) rotateX(58deg);background:repeating-linear-gradient(90deg,#c9733a 0 38px,#b8652f 38px 40px),#c9733a;border-radius:6px;opacity:0;transition:opacity 1.4s;box-shadow:0 0 60px rgba(227,27,35,.35)}
+#court::before{content:"";position:absolute;inset:6% 8%;border:3px solid rgba(255,255,255,.8)}
+#court .key{position:absolute;left:50%;top:6%;width:26%;height:52%;transform:translateX(-50%);background:rgba(227,27,35,.85);border:3px solid rgba(255,255,255,.8);border-top:0}
+#court .circle{position:absolute;left:50%;top:50%;width:30%;aspect-ratio:1;transform:translate(-50%,-50%);border:3px solid rgba(255,255,255,.8);border-radius:50%;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.25)}
+#court .circle img{width:70%;height:auto;transform:rotateX(-58deg) scaleY(1)}
+#court.on{opacity:1}
+
+/* Wildcat */
+#catWrap{position:absolute;left:50%;top:50%;width:240px;z-index:4;transform:translate(-50%,-50%) scale(0);opacity:0;transition:transform 4s cubic-bezier(.25,.6,.35,1),top 4s cubic-bezier(.25,.6,.35,1),opacity .6s;filter:drop-shadow(0 18px 22px rgba(0,0,0,.6))}
+#catWrap svg{width:100%;height:auto;display:block;overflow:visible}
+#catWrap.enter{opacity:1;top:74%;transform:translate(-50%,-50%) scale(1.1);transition:none;animation:walkIn 3.6s cubic-bezier(.35,.4,.5,1) forwards}
+@keyframes walkIn{from{left:-25%}to{left:50%}}
+/* Cat leaves the box: jumps up out of it, lands, then runs off to the right (glow keeps it visible on the red background) */
+#catWrap.flyOut{opacity:1;transition:none;animation:flyOut 2.2s forwards;filter:drop-shadow(0 0 14px rgba(255,220,120,.95)) drop-shadow(0 18px 22px rgba(0,0,0,.6))}
+@keyframes flyOut{
+  0%{left:50%;top:50%;transform:translate(-50%,-50%) scale(.45);animation-timing-function:ease-out}
+  30%{left:50%;top:22%;transform:translate(-50%,-50%) scale(1);animation-timing-function:ease-in}
+  50%{left:44%;top:58%;transform:translate(-50%,-50%) scale(1.05);animation-timing-function:ease-out}
+  100%{left:135%;top:66%;transform:translate(-50%,-50%) scale(1.1)}
+}
+#catWrap.court{opacity:1;top:74%;transform:translate(-50%,-50%) scale(1.0);transition:none}
+#catSvg.hop{animation:hop .55s ease-out}
+@keyframes hop{30%{transform:translateY(-16px)}60%{transform:translateY(-4px)}}
+#ticket{opacity:0;transition:opacity .6s .2s}
+#ticket.show{opacity:1}
+
+/* Present */
+#present{position:absolute;left:50%;top:50%;width:240px;height:240px;transform:translate(-50%,-50%) scale(0);opacity:0;cursor:pointer;transition:transform .7s cubic-bezier(.3,1.5,.5,1),opacity .5s}
+#present.show{transform:translate(-50%,-50%) scale(1);opacity:1}
+@keyframes shake{0%,100%{transform:translate(-50%,-50%) rotate(0)}20%{transform:translate(-50%,-50%) rotate(-6deg)}40%{transform:translate(-50%,-50%) rotate(6deg)}60%{transform:translate(-50%,-50%) rotate(-4deg)}80%{transform:translate(-50%,-50%) rotate(4deg)}}
+#present .box{position:absolute;left:8%;right:8%;top:30%;bottom:0;background:linear-gradient(135deg,#ff3d4f,#a10d1b);border-radius:10px;box-shadow:inset 0 -10px 20px rgba(0,0,0,.35),0 20px 30px rgba(0,0,0,.5);transition:transform .9s ease-in,opacity .9s .3s}
+#present .lid{position:absolute;left:4%;right:4%;top:14%;height:22%;background:linear-gradient(135deg,#ff5966,#b5121f);border-radius:8px;transition:transform 1s cubic-bezier(.2,.8,.3,1),opacity .8s}
+#present .ribV,#present .ribH{position:absolute;background:linear-gradient(90deg,#ffe38a,#e0a92f);transition:transform .9s ease-in}
+#present .ribV{top:14%;bottom:0;left:44%;width:12%}
+#present .ribH{left:0;right:0;top:50%;height:11%}
+#present .bow{position:absolute;top:0;left:30%;width:40%;height:30%;border:9px solid #ffd86b;border-radius:50%;border-bottom-color:transparent;transition:transform .8s ease-in,opacity .8s}
+#present.open .lid{transform:translate(-30%,-220%) rotate(-32deg);opacity:0}
+#present.open .bow{transform:translateY(-200%) rotate(25deg);opacity:0}
+#present.open .ribV{transform:scaleY(0)}
+#present.open .ribH{transform:scaleX(0)}
+#present.open .box{transform:scale(.2) translateY(40%);opacity:0}
+#present.gone{opacity:0;transform:translate(-50%,-50%) scale(0)}
+
+/* Tree photo scene: starts wide, zooms onto one present, which pulses and can be tapped */
+#xmasScene{position:absolute;inset:0;overflow:hidden;opacity:0;transition:opacity .8s;z-index:3;background:#6b4a2b;pointer-events:none}
+#xmasScene.show{opacity:1}
+#xmasImg{position:absolute;left:0;top:0;transform-origin:0 0;transition:transform 3s cubic-bezier(.3,.6,.3,1);max-width:none}
+#hot{position:absolute;left:50%;top:50%;width:150px;height:150px;margin:-75px 0 0 -75px;border-radius:50%;border:4px solid #ffc83d;box-shadow:0 0 24px #ffc83d,inset 0 0 18px rgba(255,200,61,.5);display:flex;align-items:center;justify-content:center;opacity:0;transition:opacity .6s;cursor:pointer;z-index:5;animation:ring 1.4s ease-in-out infinite;pointer-events:none}
+#hot.show{opacity:1;pointer-events:auto}
+#spot{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .9s;z-index:4;background:radial-gradient(circle at var(--sx,50%) var(--sy,50%),transparent 0,transparent 95px,rgba(0,0,0,.72) 260px)}
+#spot.on{opacity:1}
+#hot span{font-weight:900;font-style:italic;text-transform:uppercase;letter-spacing:2px;color:#fff;font-size:16px;text-shadow:0 2px 8px #000;background:rgba(200,29,37,.85);padding:6px 12px;border-radius:999px}
+@keyframes ring{50%{transform:scale(1.1)}}
+
+/* Present and scissors (tree photo story) */
+#present.shaking{animation:shake .18s ease-in-out infinite}
+#scissors{position:absolute;left:50%;top:86%;width:96px;height:96px;transform:translate(-50%,-50%);opacity:0;transition:opacity .4s,transform .3s;cursor:grab;z-index:6;touch-action:none;pointer-events:none;filter:drop-shadow(0 6px 8px rgba(0,0,0,.5))}
+#scissors.show{opacity:1;pointer-events:auto}
+#scissors.drag{transition:none;cursor:grabbing}
+#scissors.hint{animation:bob 1.2s ease-in-out infinite}
+@keyframes bob{50%{transform:translate(-50%,calc(-50% - 12px))}}
+#scissors.over{filter:drop-shadow(0 0 12px #ffc83d) drop-shadow(0 6px 8px rgba(0,0,0,.5))}
+#scissors.snip{animation:snip .45s ease-in-out}
+@keyframes snip{50%{transform:translate(-50%,-50%) scale(1.25)}}
+#scissors svg{width:100%;height:100%;display:block}
+#black{position:absolute;inset:0;background:#000;opacity:0;transition:opacity .7s;z-index:30;pointer-events:none;display:flex;align-items:center;justify-content:center}
+#black.on{opacity:1}
+#blackMsg{margin:0;padding:0 22px;text-align:center;font-weight:900;font-style:italic;text-transform:uppercase;font-size:clamp(24px,7vw,34px);line-height:1.05;color:var(--gold);text-shadow:0 0 18px rgba(255,200,61,.5);opacity:0;transition:opacity .5s}
+#blackMsg.show{opacity:1}
+
+/* Envelope the cat drops on the court */
+#envelope{position:absolute;left:50%;top:50%;width:150px;height:98px;transform:translate(-50%,-50%) scale(0);opacity:0;transition:transform .6s cubic-bezier(.3,1.5,.5,1),opacity .4s;cursor:pointer;z-index:5;pointer-events:none;filter:drop-shadow(0 12px 16px rgba(0,0,0,.5))}
+#envelope .paper{position:absolute;inset:0;background:linear-gradient(160deg,#fffaf0,#f1e3c2);border-radius:6px;border:3px solid #1f7a3a;overflow:hidden;box-shadow:inset 0 0 0 4px #fff8e7,inset 0 0 0 6px #c40f22}
+#envelope .paper::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(45deg,transparent 0 9px,rgba(196,15,34,.06) 9px 18px)}
+#envelope .flap{position:absolute;left:0;right:0;top:0;height:52%;background:linear-gradient(#f0303f,#a10d1b);clip-path:polygon(0 0,100% 0,50% 100%);transition:transform .8s ease-in-out,opacity .8s;z-index:2}
+#envelope .seal{position:absolute;left:50%;top:52%;width:32px;height:32px;margin:-16px 0 0 -16px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ff5a66,#8f0a16);border:3px solid #ffd86b;box-shadow:0 0 10px rgba(255,216,107,.8),0 2px 4px rgba(0,0,0,.4);z-index:3;display:flex;align-items:center;justify-content:center;color:#ffd86b;font-size:13px;line-height:1}
+#envelope .stamp{position:absolute;right:10px;top:10px;width:30px;height:36px;background:#fff;border:2px solid #1f7a3a;border-radius:3px;z-index:4;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding-bottom:3px;box-shadow:0 2px 4px rgba(0,0,0,.25)}
+#envelope .stamp::before{content:"";position:absolute;left:50%;top:5px;width:0;height:0;transform:translateX(-50%);border-left:9px solid transparent;border-right:9px solid transparent;border-bottom:14px solid #1f7a3a}
+#envelope .stamp::after{content:"";position:absolute;left:50%;top:18px;width:0;height:0;transform:translateX(-50%);border-left:12px solid transparent;border-right:12px solid transparent;border-bottom:12px solid #1f7a3a}
+#envelope .stamp i{display:block;width:6px;height:6px;background:#c40f22;border-radius:50%;margin-bottom:2px}
+#envelope.open .flap{transform:translateY(-95%);opacity:0}
+#envelope.open .seal{opacity:0;transition:opacity .3s}
+
+/* Two tickets that slide out of the envelope */
+#pair{position:absolute;left:50%;top:27%;width:240px;height:150px;transform:translate(-50%,-50%) scale(.3);opacity:0;transition:transform .9s cubic-bezier(.3,1.4,.5,1),opacity .5s;pointer-events:none}
+#pair.show{opacity:1;transform:translate(-50%,-50%) scale(1)}
+.mini{position:absolute;left:50%;top:50%;width:170px;height:70px;margin:-35px 0 0 -85px;background:#fff;color:#16161a;border-radius:10px;box-shadow:0 14px 26px rgba(0,0,0,.5);border-left:12px solid var(--red);padding:10px 12px;text-align:left;font-size:11px;font-weight:800;letter-spacing:1px}
+.mini b{display:block;font-size:17px;color:var(--red);letter-spacing:.5px;margin-top:2px}
+.m1{transform:translate(-62px,-30px) rotate(-10deg)}
+.m2{transform:translate(44px,10px) rotate(8deg)}
+
+/* Frames (text/UI overlays) */
+.frame{position:absolute;left:50%;transform:translateX(-50%);width:min(90vw,440px);text-align:center;opacity:0;pointer-events:none;transition:opacity .7s;padding:0 4px}
+.frame.on{opacity:1;pointer-events:auto}
+/* The stage bleeds 12vh past each screen edge, so offsets are measured from the stage, not the screen */
+.top{top:calc(12vh + 12vh)}
+.bottom{bottom:calc(3vh + 12vh)}
+.mid{top:50%;transform:translate(-50%,-50%)}
+h1{margin:0;font-size:clamp(28px,7.5vw,42px);line-height:1.02;font-weight:900;font-style:italic;text-transform:uppercase;letter-spacing:.5px;text-shadow:0 4px 18px rgba(0,0,0,.6)}
+h1 .gold{color:var(--gold)}
+h1::after{content:"";display:block;width:90px;height:5px;margin:12px auto 0;background:linear-gradient(90deg,var(--red),#fff 50%,var(--red));border-radius:3px}
+.sub{margin:12px 0 0;font-size:clamp(15px,4vw,18px);color:#ffe9e4;opacity:.92}
+.caption{margin:0;font-size:clamp(16px,4.4vw,20px);color:#ffe9e4;text-shadow:0 2px 10px rgba(0,0,0,.8);font-weight:600}
+.big{font-size:clamp(36px,10.5vw,58px);font-weight:900;font-style:italic;color:#fff;text-transform:uppercase;line-height:.98;text-shadow:0 0 22px rgba(227,27,35,.9),0 4px 18px rgba(0,0,0,.6)}
+.big span{color:var(--gold)}
+
+/* Game cards: tickets with the Wildcats red stripe */
+.games{display:flex;flex-direction:column;gap:12px;margin-top:18px}
+.game{position:relative;display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;padding:14px 16px 14px 22px;border-radius:14px;border:0;background:linear-gradient(120deg,#17171b,#0b0b0d);color:#fff;cursor:pointer;text-align:left;font:inherit;box-shadow:0 10px 22px rgba(0,0,0,.45);transition:transform .2s,box-shadow .2s;overflow:hidden}
+.game::before{content:"";position:absolute;left:0;top:0;bottom:0;width:8px;background:var(--red)}
+.game::after{content:"";position:absolute;right:-30px;top:-30px;width:90px;height:90px;border-radius:50%;background:rgba(227,27,35,.18)}
+.game:hover,.game:focus-visible{transform:translateY(-3px);box-shadow:0 14px 26px rgba(227,27,35,.35);outline:none}
+.game .vs{font-size:11px;letter-spacing:2px;text-transform:uppercase;color:#ff6a70;font-weight:800}
+.game .opp{font-size:21px;font-weight:900;font-style:italic;text-transform:uppercase;margin-top:2px}
+.game .meta{font-size:12px;opacity:.75;margin-top:4px}
+.game .pick{font-size:24px;color:var(--gold);z-index:1}
+
+.btn{margin-top:16px;padding:15px 28px;border:0;border-radius:999px;font:inherit;font-size:17px;font-weight:900;font-style:italic;text-transform:uppercase;letter-spacing:.5px;color:#fff;background:linear-gradient(135deg,var(--red),var(--red-dark));box-shadow:0 10px 26px rgba(227,27,35,.45),inset 0 -3px 0 rgba(0,0,0,.25);cursor:pointer}
+.btn:disabled{opacity:.45;cursor:default;box-shadow:none}
+input.name{width:100%;margin-top:18px;padding:15px 16px;border-radius:14px;border:2px solid rgba(255,255,255,.25);background:rgba(0,0,0,.55);color:#fff;font:inherit;font-size:18px;text-align:center;outline:none;font-weight:700}
+input.name:focus{border-color:var(--gold)}
+
+/* Ticket */
+#ticketCard{width:100%;max-width:360px;margin:0 auto;border-radius:18px;overflow:hidden;background:#fff;color:var(--ink);box-shadow:0 24px 50px rgba(0,0,0,.6);transform:scale(.9) rotate(-2deg);transition:transform .8s cubic-bezier(.3,1.4,.5,1)}
+.frame.on #ticketCard{transform:scale(1) rotate(0)}
+.tHead{position:relative;background:linear-gradient(120deg,var(--red),var(--red-dark));color:#fff;padding:16px 18px 14px 18px;text-align:left;overflow:hidden}
+.tHead::after{content:"";position:absolute;right:-40px;top:-40px;width:150px;height:150px;border-radius:50%;background:rgba(0,0,0,.18)}
+.tHead .small{font-size:11px;letter-spacing:2px;text-transform:uppercase;opacity:.9;font-weight:700}
+.tHead .team{font-size:22px;font-weight:900;font-style:italic;text-transform:uppercase;margin-top:4px;position:relative;z-index:1;max-width:70%}
+.tHead img{position:absolute;right:14px;top:12px;width:62px;z-index:1;filter:drop-shadow(0 3px 6px rgba(0,0,0,.4))}
+.tBody{padding:16px 18px 6px;text-align:left}
+.tRow{display:flex;justify-content:space-between;gap:12px;margin-bottom:12px}
+.tRow div{min-width:0}
+.lbl{font-size:10px;letter-spacing:1.6px;text-transform:uppercase;color:#8a8a94;font-weight:700}
+.val{font-size:16px;font-weight:800;margin-top:2px}
+.tName{font-size:28px;font-weight:900;font-style:italic;color:var(--red);text-transform:uppercase;line-height:1.02}
+.tStub{border-top:2px dashed #cfcfd6;margin:4px 18px 0;padding:12px 0 16px;display:flex;align-items:center;justify-content:space-between}
+.tStub .santa{font-size:13px;font-weight:800;color:var(--red-dark)}
+.tStub .merry{font-size:12px;color:#555}
+.ticketWrap{position:relative}
+.ticketWrap .l,.ticketWrap .r{position:absolute;top:50%;width:22px;height:22px;margin-top:-11px;border-radius:50%;background:#0b0b0d;z-index:2}
+.ticketWrap .l{left:-11px}
+.ticketWrap .r{right:-11px}
+
+/* Opening screen: generic green and red Christmas, one big button */
+#f0{left:0;top:0;width:100%;height:100%;transform:none;z-index:40;display:flex;flex-direction:column;align-items:center;justify-content:center;background:repeating-linear-gradient(115deg,#0b6b2f 0 46px,#c81d25 46px 92px)}
+#f0::before{content:"";position:absolute;inset:0;background:radial-gradient(circle at 50% 40%,transparent 40%,rgba(0,0,0,.45) 100%);pointer-events:none}
+#f0.on{transform:none}
+.openBtn{position:relative;padding:26px 46px;border:3px solid #fff;border-radius:20px;background:linear-gradient(#2fbf5c,#0b6b2f);color:#fff;font:inherit;font-size:clamp(22px,7vw,30px);font-weight:900;font-style:italic;letter-spacing:1px;text-transform:uppercase;cursor:pointer;box-shadow:0 10px 0 #053d1a,0 18px 30px rgba(0,0,0,.5);transition:transform .1s,box-shadow .1s}
+.openBtn:active{transform:translateY(6px);box-shadow:0 4px 0 #053d1a,0 10px 18px rgba(0,0,0,.5)}
+
+/* Interaction effects */
+.spark{position:absolute;width:8px;height:8px;border-radius:50%;background:#fff;pointer-events:none;z-index:20;box-shadow:0 0 8px #ffd86b;animation:sparkOut .7s ease-out forwards}
+@keyframes sparkOut{to{opacity:0;transform:translate(var(--dx),var(--dy)) scale(.2)}}
+.heart{position:absolute;font-size:22px;color:#ff5a66;pointer-events:none;z-index:20;animation:heartUp 1.4s ease-out forwards;text-shadow:0 2px 6px rgba(0,0,0,.4)}
+@keyframes heartUp{to{opacity:0;transform:translate(var(--dx),-120px) scale(1.2)}}
+
+.small-link{margin-top:14px;background:none;border:0;color:var(--gold);font:inherit;font-size:14px;cursor:pointer;text-decoration:underline}
+</style>
+</head>
+<body>
+<div class="stage" id="stage">
+  <div id="rays"></div>
+  <div class="glow"></div>
+  <canvas id="snow"></canvas>
+
+  <!-- Arena behind the court -->
+  <div id="arena">
+    <div class="roof"></div>
+    <div class="ribbon"><span>PERTH WILDCATS &bull; RED ARMY &bull; PERTH WILDCATS &bull; RED ARMY &bull; PERTH WILDCATS &bull; RED ARMY &bull; PERTH WILDCATS &bull; RED ARMY &bull; PERTH WILDCATS &bull; RED ARMY &bull; PERTH WILDCATS &bull; RED ARMY &bull; PERTH WILDCATS &bull; RED ARMY &bull; PERTH WILDCATS &bull; RED ARMY &bull;&nbsp;&nbsp;PERTH WILDCATS &bull; RED ARMY &bull; PERTH WILDCATS &bull; RED ARMY &bull; PERTH WILDCATS &bull; RED ARMY &bull; PERTH WILDCATS &bull; RED ARMY &bull; PERTH WILDCATS &bull; RED ARMY &bull; PERTH WILDCATS &bull; RED ARMY &bull; PERTH WILDCATS &bull; RED ARMY &bull;</span></div>
+    <div id="scoreboard">
+      <div class="clock">Q1 · 12:00</div>
+      <div class="row"><span class="score" id="scH">0</span><span>-</span><span class="score" id="scA">0</span></div>
+      <div class="names"><span>Perth Wildcats</span><span id="oppName">Visitors</span></div>
+    </div>
+    <div class="stand back"></div>
+    <div class="stand left"></div>
+    <div class="stand right"></div>
+  </div>
+
+  <div id="court">
+    <div class="key"></div>
+    <div class="circle"><img src="assets/wildcats-logo.png" alt=""></div>
+  </div>
+
+  <!-- Vector wildcat, drawn in the Perth Wildcats red / black / white style -->
+  <div id="catWrap">
+    <svg id="catSvg" viewBox="0 0 300 230" aria-hidden="true">
+      <defs>
+        <linearGradient id="fur" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#ff5a4e"/>
+          <stop offset=".5" stop-color="#d8152b"/>
+          <stop offset="1" stop-color="#7a0a18"/>
+        </linearGradient>
+        <linearGradient id="furDark" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#a3132a"/>
+          <stop offset="1" stop-color="#3d0410"/>
+        </linearGradient>
+        <linearGradient id="white" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#ffffff"/>
+          <stop offset="1" stop-color="#d6d6df"/>
+        </linearGradient>
+        <linearGradient id="rim" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#fff" stop-opacity=".55"/>
+          <stop offset=".45" stop-color="#fff" stop-opacity="0"/>
+        </linearGradient>
+        <radialGradient id="gshadow">
+          <stop offset="0" stop-color="#000" stop-opacity=".6"/>
+          <stop offset="1" stop-color="#000" stop-opacity="0"/>
+        </radialGradient>
+      </defs>
+
+      <ellipse cx="150" cy="190" rx="105" ry="11" fill="url(#gshadow)"/>
+
+      <g id="root">
+        <g id="tail">
+          <path d="M84 116 C44 124 18 104 24 74 C27 60 40 58 42 70 C44 86 54 98 88 102 Z" fill="url(#fur)" stroke="#120205" stroke-width="4" stroke-linejoin="round"/>
+          <path d="M24 74 C27 60 40 58 42 70 C36 68 30 70 26 78 Z" fill="#fff" stroke="#120205" stroke-width="3" stroke-linejoin="round"/>
+          <path d="M40 92 q6 -2 10 4 M34 84 q6 -2 9 3" fill="none" stroke="#2a0307" stroke-width="3.5" stroke-linecap="round"/>
+        </g>
+
+        <g class="leg" id="lFar2">
+          <rect x="96" y="122" width="17" height="52" rx="8" fill="url(#furDark)" stroke="#120205" stroke-width="3"/>
+          <path d="M96.5 170 Q104.5 180 112.5 170 L112.5 176 Q104.5 184 96.5 176 Z" fill="#f2f2f2" stroke="#120205" stroke-width="2.5" stroke-linejoin="round"/>
+        </g>
+        <g class="leg" id="lFar1">
+          <rect x="168" y="122" width="17" height="52" rx="8" fill="url(#furDark)" stroke="#120205" stroke-width="3"/>
+          <path d="M168.5 170 Q176.5 180 184.5 170 L184.5 176 Q176.5 184 168.5 176 Z" fill="#f2f2f2" stroke="#120205" stroke-width="2.5" stroke-linejoin="round"/>
+        </g>
+
+        <path d="M66 104 C66 78 104 72 148 74 C192 76 210 90 210 116 C210 142 186 150 150 150 C108 150 66 144 66 122 Z" fill="url(#fur)" stroke="#120205" stroke-width="4" stroke-linejoin="round"/>
+        <path d="M86 112 C84 92 106 86 118 98 C128 110 124 134 108 138 C94 140 88 126 86 112 Z" fill="none" stroke="#5a0610" stroke-width="3" opacity=".6"/>
+        <path d="M78 132 C110 152 180 152 206 128 C200 146 180 154 150 154 C110 154 86 148 78 132 Z" fill="#3d0410" opacity=".45"/>
+        <path d="M70 104 C70 80 108 76 148 78 C184 80 202 92 206 110 C176 92 120 90 70 104 Z" fill="url(#rim)"/>
+        <path d="M176 108 C194 100 208 116 204 136 C194 150 176 148 170 138 Z" fill="url(#white)" stroke="#120205" stroke-width="3" stroke-linejoin="round"/>
+        <g fill="none" stroke="#2a0307" stroke-width="5.5" stroke-linecap="round">
+          <path d="M100 82 q8 14 2 28"/>
+          <path d="M122 78 q9 14 3 29"/>
+          <path d="M146 79 q9 13 4 27"/>
+        </g>
+
+        <g class="leg" id="lNear2">
+          <rect x="120" y="122" width="17" height="52" rx="8" fill="url(#fur)" stroke="#120205" stroke-width="3"/>
+          <path d="M120.5 170 Q128.5 180 136.5 170 L136.5 176 Q128.5 184 120.5 176 Z" fill="url(#white)" stroke="#120205" stroke-width="2.5" stroke-linejoin="round"/>
+        </g>
+        <g class="leg" id="lNear1">
+          <rect x="186" y="122" width="17" height="52" rx="8" fill="url(#fur)" stroke="#120205" stroke-width="3"/>
+          <path d="M186.5 170 Q194.5 180 202.5 170 L202.5 176 Q194.5 184 186.5 176 Z" fill="url(#white)" stroke="#120205" stroke-width="2.5" stroke-linejoin="round"/>
+        </g>
+
+        <g id="head">
+          <path d="M198 52 L196 16 L224 36 Z" fill="url(#fur)" stroke="#120205" stroke-width="4" stroke-linejoin="round"/>
+          <path d="M201 44 L200 26 L214 36 Z" fill="#ffb0b8"/>
+          <path d="M220 38 L244 12 L252 52 Z" fill="url(#fur)" stroke="#120205" stroke-width="4" stroke-linejoin="round"/>
+          <path d="M232 40 L244 22 L248 46 Z" fill="#ffb0b8"/>
+          <path d="M190 74 C184 80 186 92 196 96 L204 92 C198 86 196 80 190 74 Z" fill="url(#fur)" stroke="#120205" stroke-width="3" stroke-linejoin="round"/>
+          <path d="M190 62 C190 40 210 32 228 32 C250 32 264 46 264 66 C264 90 248 98 226 98 C202 98 190 86 190 62 Z" fill="url(#fur)" stroke="#120205" stroke-width="4" stroke-linejoin="round"/>
+          <path d="M204 44 C214 36 232 34 244 40" fill="none" stroke="#fff" stroke-opacity=".35" stroke-width="3" stroke-linecap="round"/>
+          <path d="M220 36 q2 8 0 14 M232 34 q2 9 0 15 M243 38 q2 8 -1 14" fill="none" stroke="#2a0307" stroke-width="3.5" stroke-linecap="round"/>
+          <path d="M226 76 C242 70 262 74 264 86 C266 98 250 104 236 102 C226 100 220 88 226 76 Z" fill="url(#white)" stroke="#120205" stroke-width="3" stroke-linejoin="round"/>
+          <!-- eyes: whole group blinks; the irises follow the pointer -->
+          <g id="eyes">
+            <path d="M204 62 Q214 50 224 60 Q214 68 204 62 Z" fill="#fff" stroke="#120205" stroke-width="2.5" stroke-linejoin="round"/>
+            <g id="irisL">
+              <circle cx="215" cy="60" r="4.3" fill="#ffcc2e"/>
+              <circle cx="215" cy="60" r="2.2" fill="#120205"/>
+              <circle cx="216.5" cy="58.5" r="1" fill="#fff"/>
+            </g>
+            <path d="M236 60 Q246 49 255 58 Q246 66 236 60 Z" fill="#fff" stroke="#120205" stroke-width="2.5" stroke-linejoin="round"/>
+            <g id="irisR">
+              <circle cx="245" cy="58" r="4" fill="#ffcc2e"/>
+              <circle cx="245" cy="58" r="2" fill="#120205"/>
+              <circle cx="246.3" cy="56.6" r="1" fill="#fff"/>
+            </g>
+          </g>
+          <path d="M202 50 Q212 44 224 48 M236 46 Q246 42 256 47" fill="none" stroke="#2a0307" stroke-width="3" stroke-linecap="round"/>
+          <path d="M254 74 C256 70 264 70 266 74 C264 79 258 80 254 74 Z" fill="#ff7aa0" stroke="#120205" stroke-width="2" stroke-linejoin="round"/>
+          <path d="M250 84 L284 78 M250 88 L286 90 M248 80 L278 70" stroke="#f5f5f5" stroke-width="1.5" stroke-linecap="round" opacity=".85"/>
+          <path d="M236 96 Q258 116 282 94 Q262 104 236 96 Z" fill="#3a0008" stroke="#120205" stroke-width="2.5" stroke-linejoin="round"/>
+          <path d="M250 102 Q258 110 268 101 Q260 106 250 102 Z" fill="#ff7aa0"/>
+          <path d="M248 96 l4 10 l4 -9 z" fill="#fff" stroke="#120205" stroke-width="1.5" stroke-linejoin="round"/>
+          <path d="M268 96 l3 8 l3 -7 z" fill="#fff" stroke="#120205" stroke-width="1.5" stroke-linejoin="round"/>
+          <!-- envelope held in the jaws -->
+          <g id="ticket" transform="translate(246 94) rotate(-12)">
+            <rect x="-6" y="-9" width="46" height="24" rx="2" fill="#fff" stroke="#120205" stroke-width="2"/>
+            <path d="M-6 -9 L17 6 L40 -9" fill="none" stroke="#c40f22" stroke-width="2"/>
+            <circle cx="17" cy="6" r="3.5" fill="#ffd86b" stroke="#120205" stroke-width="1"/>
+          </g>
+        </g>
+      </g>
+    </svg>
+  </div>
+
+  <!-- Envelope dropped by the cat; tap to open -->
+  <div id="envelope" onclick="openEnvelope()">
+    <div class="paper"></div>
+    <div class="flap"></div>
+    <div class="seal">★</div>
+    <div class="stamp"><i></i></div>
+  </div>
+  <div id="pair">
+    <div class="mini m1">PERTH WILDCATS<b>ADMIT 2</b></div>
+    <div class="mini m2">PERTH WILDCATS<b>ADMIT 2</b></div>
+  </div>
+
+  <!-- Christmas tree photo: zooms in on one present, which then opens -->
+  <div id="xmasScene"><img id="xmasImg" src="assets/tree-presents.jpg" alt=""><div id="spot"></div><div id="hot" onclick="hotTap()"><span>Tap</span></div></div>
+
+
+  <!-- Christmas present -->
+  <div id="present">
+    <div class="box"></div>
+    <div class="ribV"></div>
+    <div class="ribH"></div>
+    <div class="lid"></div>
+    <div class="bow"></div>
+  </div>
+  <!-- Scissors: drag them onto the ribbon to cut it -->
+  <div id="scissors"><svg viewBox="0 0 100 100" aria-hidden="true"><path d="M22 18 L76 72 M78 18 L24 72" stroke="#d9dde5" stroke-width="7" stroke-linecap="round" fill="none"/><circle cx="20" cy="80" r="13" fill="none" stroke="#e31b23" stroke-width="7"/><circle cx="80" cy="80" r="13" fill="none" stroke="#e31b23" stroke-width="7"/><circle cx="50" cy="50" r="5" fill="#ffc83d"/></svg></div>
+
+  <!-- Story frames -->
+  <!-- Start screen: the story waits here until the reader presses Play -->
+  <section class="frame mid" id="f0">
+    <button class="openBtn" onclick="start()">Open present</button>
+  </section>
+  <section class="frame top" id="f1">
+    <h1>Santa has decided you've been&hellip;</h1>
+  </section>
+  <section class="frame top" id="f2">
+    <h1><span class="gold">A good girl!</span></h1>
+    <p class="sub">Now open your present</p>
+  </section>
+  <section class="frame top" id="f3">
+    <p class="caption">Something is stirring inside&hellip;</p>
+    <p class="sub">Drag the scissors onto the ribbon!</p>
+  </section>
+  <section class="frame top" id="f5">
+    <p class="caption">Courtside, where it belongs.</p>
+  </section>
+  <section class="frame top" id="f5b">
+    <p class="caption">Give him a tickle&hellip; tap the cat</p>
+  </section>
+  <section class="frame top" id="f5c">
+    <p class="caption">Tap the envelope to open it</p>
+  </section>
+  <section class="frame mid" id="f6">
+    <h1 class="big">2 x tickets<br>to the <span>basketball!</span></h1>
+  </section>
+
+  <section class="frame top" id="f7">
+    <h1>Pick your game</h1>
+    <div class="games">
+      <button class="game" onclick="pickGame(0)">
+        <span><span class="vs">Perth Wildcats vs</span><br><span class="opp">Sydney Kings</span><br><span class="meta">Fri 22 Jan 2027 · RAC Arena · Pride Game</span></span>
+        <span class="pick">&rarr;</span>
+      </button>
+      <button class="game" onclick="pickGame(1)">
+        <span><span class="vs">Perth Wildcats vs</span><br><span class="opp">Adelaide 36ers</span><br><span class="meta">Thu 28 Jan 2027 · RAC Arena</span></span>
+        <span class="pick">&rarr;</span>
+      </button>
+      <button class="game" onclick="pickGame(2)">
+        <span><span class="vs">Perth Wildcats vs</span><br><span class="opp">Cairns Taipans</span><br><span class="meta">Fri 5 Feb 2027 · RAC Arena</span></span>
+        <span class="pick">&rarr;</span>
+      </button>
+    </div>
+  </section>
+
+  <section class="frame mid" id="f8">
+    <h1>Who are the tickets for?</h1>
+    <p class="sub" id="chosenGame"></p>
+    <input class="name" id="nameInput" maxlength="20" placeholder="Enter your name" autocomplete="off">
+    <br>
+    <button class="btn" id="nameBtn" disabled onclick="makeTicket()">Get my tickets</button>
+  </section>
+
+  <section class="frame mid" id="f9">
+    <div class="ticketWrap">
+      <span class="l"></span><span class="r"></span>
+      <div id="ticketCard">
+        <div class="tHead">
+          <div class="small">Santa's Christmas Pass</div>
+          <div class="team" id="tGame"></div>
+          <img src="assets/wildcats-logo.png" alt="">
+        </div>
+        <div class="tBody">
+          <div class="lbl">Admit</div>
+          <div class="tName" id="tName"></div>
+          <div class="tRow" style="margin-top:12px">
+            <div><div class="lbl">Date</div><div class="val" id="tDate"></div></div>
+            <div><div class="lbl">Venue</div><div class="val">RAC Arena, Perth</div></div>
+          </div>
+          <div class="tRow">
+            <div><div class="lbl">Tickets</div><div class="val">2 x Adult</div></div>
+            <div><div class="lbl">Seats</div><div class="val">Santa's pick</div></div>
+          </div>
+        </div>
+        <div class="tStub">
+          <span class="santa">Good girl, certified</span>
+          <span class="merry">Merry Christmas</span>
+        </div>
+      </div>
+    </div>
+    <button class="small-link" onclick="location.reload()">Start again</button>
+  </section>
+
+  <!-- Full-screen black used for the scene changes -->
+  <div id="black"><p id="blackMsg">It has something in its mouth!</p></div>
+</div>
+
+<script>
+/* ---------- Game data ----------
+   Adelaide date is read from a cut-off screenshot: confirm before sharing. */
+const GAMES = [
+  { opp: 'Sydney Kings',    date: 'Fri 22 Jan 2027', label: 'Perth Wildcats vs Sydney Kings' },
+  { opp: 'Adelaide 36ers',  date: 'Thu 28 Jan 2027', label: 'Perth Wildcats vs Adelaide 36ers' },
+  { opp: 'Cairns Taipans',  date: 'Fri 5 Feb 2027',  label: 'Perth Wildcats vs Cairns Taipans' }
+];
+let chosen = null;
+
+/* ---------- Helpers ---------- */
+const $ = id => document.getElementById(id);
+function show(id) {
+  document.querySelectorAll('.frame').forEach(f => f.classList.toggle('on', f.id === id));
+}
+const later = (ms, fn) => setTimeout(fn, ms);
+// Short vibration on phones that support it (no-op elsewhere)
+const buzz = pattern => { if (navigator.vibrate) navigator.vibrate(pattern); };
+
+/* ---------- Snow + confetti ---------- */
+const cv = $('snow'), cx = cv.getContext('2d');
+let W, H, dpr;
+function resize() {
+  dpr = Math.min(window.devicePixelRatio || 1, 2);
+  W = cv.clientWidth = cv.offsetWidth; H = cv.clientHeight = cv.offsetHeight;
+  cv.width = W * dpr; cv.height = H * dpr; cx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+window.addEventListener('resize', resize); resize();
+const flakes = Array.from({ length: 70 }, () => newFlake(true));
+const bits = [];
+function newFlake(anywhere) {
+  return { x: Math.random() * W, y: anywhere ? Math.random() * H : -10,
+           r: 0.8 + Math.random() * 2.2, v: 0.4 + Math.random() * 1.1,
+           drift: Math.random() * Math.PI * 2 };
+}
+function burst(n, fromX, fromY) {
+  const cols = ['#ffc83d', '#e31b23', '#ffffff', '#3ddc84', '#ff8fb1'];
+  for (let i = 0; i < n; i++) {
+    bits.push({ x: fromX ?? W / 2, y: fromY ?? H * 0.45, vx: (Math.random() - .5) * 9, vy: -Math.random() * 9 - 2,
+                life: 1, c: cols[i % cols.length], s: 3 + Math.random() * 4 });
+  }
+}
+function drawFx() {
+  cx.clearRect(0, 0, W, H);
+  cx.fillStyle = 'rgba(255,255,255,.85)';
+  flakes.forEach(f => {
+    f.drift += 0.01; f.y += f.v; f.x += Math.sin(f.drift) * 0.4;
+    if (f.y > H + 10) Object.assign(f, newFlake(false));
+    cx.beginPath(); cx.arc(f.x, f.y, f.r, 0, Math.PI * 2); cx.fill();
+  });
+  for (let i = bits.length - 1; i >= 0; i--) {
+    const b = bits[i];
+    b.vy += 0.25; b.x += b.vx; b.y += b.vy; b.life -= 0.012;
+    if (b.life <= 0) { bits.splice(i, 1); continue; }
+    cx.globalAlpha = b.life; cx.fillStyle = b.c;
+    cx.fillRect(b.x, b.y, b.s, b.s * 0.5); cx.globalAlpha = 1;
+  }
+  requestAnimationFrame(drawFx);
+}
+drawFx();
+
+/* ---------- Wildcat rig ---------- */
+const $root = $('root'), $tail = $('tail'), $eyes = $('eyes'), $irisL = $('irisL'), $irisR = $('irisR');
+const PIVOT = { lFar2: [104.5, 122], lNear2: [128.5, 122], lFar1: [176.5, 122], lNear1: [194.5, 122] };
+const LEG = {};
+Object.keys(PIVOT).forEach(k => LEG[k] = $(k));
+let mode = 'idle', t = 0, blinkUntil = 0, nextBlink = 2000;
+let look = { x: 0, y: 0 }, lookTarget = { x: 0, y: 0 };
+
+function setLeg(name, deg) {
+  const [px, py] = PIVOT[name];
+  LEG[name].setAttribute('transform', `rotate(${deg} ${px} ${py})`);
+}
+
+function rig(ts) {
+  t += 0.09 * (mode === 'walk' ? 1.5 : 1);
+
+  const swing = mode === 'walk' ? 26 : mode === 'idle' ? 3 : 0;
+  const a = Math.sin(t) * swing, b = -a;
+
+  if (mode === 'sit') {
+    setLeg('lFar2', 65); setLeg('lNear2', 65); setLeg('lNear1', 0); setLeg('lFar1', 0);
+  } else {
+    setLeg('lNear1', a); setLeg('lFar2', a);
+    setLeg('lNear2', b); setLeg('lFar1', b);
+  }
+
+  // Sitting: the body rocks back onto its haunches and drops a little
+  const base = mode === 'sit' ? 12 : 0;
+  const bob = mode === 'walk' ? Math.abs(Math.sin(t)) * -5 : Math.sin(t * 0.6) * 1.6;
+  const lean = mode === 'walk' ? Math.sin(t * 2) * 0.8 : mode === 'sit' ? -16 : 0;
+  $root.setAttribute('transform', `translate(0 ${base + bob}) rotate(${lean} 150 150)`);
+
+  const tailSpeed = mode === 'walk' ? 1.4 : 0.7;
+  $tail.setAttribute('transform', `rotate(${Math.sin(t * tailSpeed) * 10 - 4} 84 116)`);
+
+  // Blink every few seconds
+  if (ts > nextBlink) { blinkUntil = ts + 140; nextBlink = ts + 2200 + Math.random() * 2400; }
+  const k = ts < blinkUntil ? 0.1 : 1;
+  $eyes.setAttribute('transform', `translate(230 60) scale(1 ${k}) translate(-230 -60)`);
+
+  // Irises ease toward where the pointer is
+  look.x += (lookTarget.x - look.x) * 0.12;
+  look.y += (lookTarget.y - look.y) * 0.12;
+  $irisL.setAttribute('transform', `translate(${look.x.toFixed(2)} ${look.y.toFixed(2)})`);
+  $irisR.setAttribute('transform', `translate(${look.x.toFixed(2)} ${look.y.toFixed(2)})`);
+
+  requestAnimationFrame(rig);
+}
+requestAnimationFrame(rig);
+
+/* Pointer: eyes follow it, and it leaves a short trail of sparks */
+const catSvg = $('catSvg');
+let lastSpark = 0;
+window.addEventListener('pointermove', e => {
+  const r = catSvg.getBoundingClientRect();
+  const dx = (e.clientX - (r.left + r.width / 2)) / 120;
+  const dy = (e.clientY - (r.top + r.height / 2)) / 120;
+  lookTarget.x = Math.max(-2.2, Math.min(2.2, dx));
+  lookTarget.y = Math.max(-1.6, Math.min(1.6, dy));
+  const now = performance.now();
+  if (now - lastSpark > 70) { lastSpark = now; sparkAt(e.clientX, e.clientY); }
+});
+function sparkAt(x, y) {
+  const s = document.createElement('div');
+  s.className = 'spark';
+  s.style.left = x + 'px'; s.style.top = y + 'px';
+  s.style.setProperty('--dx', (Math.random() * 30 - 15) + 'px');
+  s.style.setProperty('--dy', (-Math.random() * 30 - 5) + 'px');
+  document.body.appendChild(s);
+  setTimeout(() => s.remove(), 720);
+}
+function heartsAt(el) {
+  const r = el.getBoundingClientRect();
+  for (let i = 0; i < 4; i++) {
+    const h = document.createElement('div');
+    h.className = 'heart';
+    h.textContent = '♥';
+    h.style.left = (r.left + r.width / 2 + (i - 1.5) * 18) + 'px';
+    h.style.top = (r.top + r.height * 0.3) + 'px';
+    h.style.setProperty('--dx', ((i - 1.5) * 14) + 'px');
+    h.style.animationDelay = (i * 0.12) + 's';
+    document.body.appendChild(h);
+    setTimeout(() => h.remove(), 1800);
+  }
+}
+
+/* ---------- Story sequence ---------- */
+const cat = $('catWrap'), court = $('court'), arena = $('arena'), present = $('present');
+let presentState = 'closed';
+
+function start() {
+  // The photo zooms in first; the present under the tree is the one the reader taps
+  show('none');
+  zoomToPresent();
+}
+
+/* Story: tree present -> black -> shaking present -> snip ribbon -> cat flies out ->
+   black with text -> arena fades in -> cat walks in from the left and sits */
+const black = $('black');
+let thrown = false;
+
+function hotTap() {
+  if (presentState !== 'closed') return;
+  presentState = 'opening';
+  $('hot').classList.remove('show');
+  $('spot').classList.remove('on');
+  buzz(40);
+  // Build-up: Santa decides, then the verdict is revealed
+  show('f1');
+  later(1400, () => show('f2'));
+  later(2900, () => goBlack());
+}
+
+function goBlack() {
+  show('none');
+  black.classList.add('on');
+  later(800, () => $('xmasScene').classList.remove('show'));
+  later(1100, () => {
+    black.classList.remove('on');
+    present.classList.add('show', 'shaking');
+    $('scissors').classList.add('show', 'hint');
+    show('f3');
+    presentState = 'ready';
+  });
+}
+
+/* Drag the scissors onto the ribbon (the vertical or horizontal band of the present) to cut it */
+const scis = $('scissors');
+let scisX = 0, scisY = 0, drag = null;
+function setScis(x, y) {
+  scisX = x; scisY = y;
+  scis.style.transform = `translate(calc(-50% + ${x}px), calc(-50% + ${y}px))`;
+}
+function overRibbon() {
+  const r = present.getBoundingClientRect(), s = scis.getBoundingClientRect();
+  const x = s.left + s.width / 2, y = s.top + s.height / 2;
+  if (x < r.left || x > r.right || y < r.top || y > r.bottom) return false;
+  const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+  return Math.abs(x - cx) < r.width * 0.09 || Math.abs(y - cy) < r.height * 0.09;
+}
+scis.addEventListener('pointerdown', e => {
+  if (presentState !== 'ready') return;
+  scis.classList.remove('hint');
+  drag = { id: e.pointerId, px: e.clientX, py: e.clientY, x0: scisX, y0: scisY };
+  scis.setPointerCapture(e.pointerId);
+  scis.classList.add('drag');
+  e.preventDefault();
+});
+scis.addEventListener('pointermove', e => {
+  if (!drag || e.pointerId !== drag.id) return;
+  setScis(drag.x0 + e.clientX - drag.px, drag.y0 + e.clientY - drag.py);
+  scis.classList.toggle('over', overRibbon());
+});
+function dropScissors(e) {
+  if (!drag || e.pointerId !== drag.id) return;
+  const hit = overRibbon();
+  drag = null;
+  scis.classList.remove('drag', 'over');
+  if (hit) cutRibbon();
+  else setScis(0, 0);   // missed: the scissors spring back to their start
+}
+scis.addEventListener('pointerup', dropScissors);
+scis.addEventListener('pointercancel', dropScissors);
+
+function cutRibbon() {
+  if (presentState !== 'ready') return;
+  presentState = 'cut';
+  buzz([60, 40, 120]);
+  scis.classList.add('snip');
+  later(450, () => scis.classList.remove('snip', 'show'));
+  present.classList.remove('shaking');
+  present.classList.add('open');
+  burst(50, W / 2, H / 2);
+  show('none');
+  mode = 'walk';
+  $('ticket').classList.add('show');
+  // The cat bursts out of the box with the envelope in its mouth and runs off to the right
+  later(350, () => { cat.className = 'flyOut'; });
+  later(1800, () => {
+    $('blackMsg').classList.add('show');
+    black.classList.add('on');
+  });
+  // Fade into the arena, then the cat comes back in from the left after a second
+  later(3800, () => {
+    present.classList.add('gone');
+    arena.classList.add('on');
+    court.classList.add('on');
+    black.classList.remove('on');
+    $('blackMsg').classList.remove('show');
+  });
+  later(4800, () => { cat.className = 'enter'; });
+  later(7800, () => cheer('Here comes the Wildcat!'));
+  later(8400, () => {
+    cat.className = 'court';
+    mode = 'sit';
+    show('f5');
+  });
+  later(9600, () => show('f5b'));
+}
+
+/* Tickle: he stands, trots forward with the envelope, then sits and drops it */
+function tickle() {
+  if (thrown || mode !== 'sit') return;
+  thrown = true;
+  buzz(50);
+  show('none');
+  const svg = $('catSvg');
+  svg.classList.remove('hop'); void svg.offsetWidth; svg.classList.add('hop');
+  heartsAt(cat);
+  // The envelope leaves the cat's mouth and flies to the middle of the screen
+  const m = $('ticket').getBoundingClientRect();
+  const dx = m.left + m.width / 2 - window.innerWidth / 2;
+  const dy = m.top + m.height / 2 - window.innerHeight / 2;
+  $('ticket').classList.remove('show');
+  const env = $('envelope');
+  env.style.opacity = 1;
+  env.style.pointerEvents = 'auto';
+  env.animate([
+    { transform: `translate(${dx}px,${dy}px) translate(-50%,-50%) scale(.3) rotate(-25deg)` },
+    { transform: `translate(${dx / 2}px,${dy / 2 - 160}px) translate(-50%,-50%) scale(.95) rotate(12deg)`, offset: .55 },
+    { transform: 'translate(-50%,-50%) scale(1) rotate(0deg)' }
+  ], { duration: 1000, easing: 'ease-out', fill: 'forwards' });
+  later(1100, () => show('f5c'));
+}
+
+/* Open the envelope to reveal the two tickets, then carry on */
+function openEnvelope() {
+  const env = $('envelope');
+  if (env.classList.contains('open')) return;
+  env.classList.add('open');
+  buzz([30, 30, 80]);
+  show('none');
+  burst(60, W / 2, H * 0.5);
+  cheer('2 tickets!');
+  setScore(2, 0);
+  later(900, () => $('pair').classList.add('show'));
+  later(2600, () => { clearScene(); show('f6'); });
+  later(5600, () => show('f7'));
+}
+
+/* Fade out the cat, court, arena, envelope and tickets so the text screens sit on a clean background */
+function clearScene() {
+  ['catWrap', 'court', 'arena', 'envelope', 'xmasScene'].forEach(id => {
+    $(id).style.opacity = 0;
+    $(id).style.pointerEvents = 'none';   // hidden layers must not catch clicks on the text screens
+  });
+}
+
+/* Tree photo: the present's position in the photo, as a fraction of the image (x across, y down) */
+const PRESENT_AT = { x: 0.72, y: 0.88 };
+const ZOOM = 2.0;
+function layoutXmas() {
+  const sc = $('xmasScene'), img = $('xmasImg');
+  const sw = sc.clientWidth, sh = sc.clientHeight;
+  const k = Math.max(sw / img.naturalWidth, sh / img.naturalHeight);   // cover the screen
+  img.style.width = (img.naturalWidth * k) + 'px';
+  img.style.height = (img.naturalHeight * k) + 'px';
+  const dw = img.naturalWidth * k, dh = img.naturalHeight * k;
+  img.style.transition = 'none';
+  img.style.transform = `translate(${(sw - dw) / 2}px,${(sh - dh) / 2}px) scale(1)`;
+  void img.offsetWidth;
+  img.style.transition = '';
+  return { sw, sh, dw, dh };
+}
+function zoomToPresent() {
+  const img = $('xmasImg');
+  const go = () => {
+    const { sw, sh, dw, dh } = layoutXmas();
+    $('xmasScene').classList.add('show');
+    later(400, () => {
+      // Move the present to the middle of the screen while zooming in
+      // Clamp so the zoomed photo always covers the whole screen (no bar at the edges)
+      const tx = Math.min(0, Math.max(sw - ZOOM * dw, sw / 2 - ZOOM * PRESENT_AT.x * dw));
+      const ty = Math.min(0, Math.max(sh - ZOOM * dh, sh / 2 - ZOOM * PRESENT_AT.y * dh));
+      img.style.transform = `translate(${tx}px,${ty}px) scale(${ZOOM})`;
+      // Spotlight the chosen present and put the glowing ring on it
+      const px = tx + ZOOM * PRESENT_AT.x * dw, py = ty + ZOOM * PRESENT_AT.y * dh;
+      const sc = $('xmasScene');
+      sc.style.setProperty('--sx', px + 'px');
+      sc.style.setProperty('--sy', py + 'px');
+      $('hot').style.left = px + 'px';
+      $('hot').style.top = py + 'px';
+      later(2600, () => { $('spot').classList.add('on'); $('hot').classList.add('show'); });
+    });
+  };
+  if (img.complete && img.naturalWidth) go(); else img.onload = go;
+}
+/* Crowd and scoreboard */
+const CHEERS = ["Let's go Wildcats!", 'Red Army!', 'Woooo!', 'Wildcats!', 'Santa approved!'];
+function cheer(msg) {
+  const a = $('arena');
+  const el = document.createElement('div');
+  el.className = 'cheerText';
+  el.textContent = msg || CHEERS[Math.floor(Math.random() * CHEERS.length)];
+  a.appendChild(el);
+  setTimeout(() => el.remove(), 1700);
+  a.classList.add('cheer');
+  clearTimeout(cheer.t);
+  cheer.t = setTimeout(() => a.classList.remove('cheer'), 2100);
+}
+function setScore(h, aw) {
+  ['scH', 'scA'].forEach(id => { const s = $(id); s.classList.remove('bump'); void s.offsetWidth; s.classList.add('bump'); });
+  $('scH').textContent = h;
+  $('scA').textContent = aw;
+}
+// Tap any seats to make the crowd cheer
+document.querySelectorAll('#arena .stand').forEach(s => s.addEventListener('click', () => cheer()));
+
+/* Tap the cat: tickles it when it's sitting on court, otherwise it hops */
+cat.addEventListener('click', () => {
+  if (cat.classList.contains('court') && mode === 'sit') { tickle(); return; }
+  const svg = $('catSvg');
+  svg.classList.remove('hop'); void svg.offsetWidth; svg.classList.add('hop');
+  heartsAt(cat);
+});
+
+function pickGame(i) {
+  chosen = GAMES[i];
+  $('chosenGame').textContent = chosen.label + ' · ' + chosen.date;
+  $('nameInput').value = '';
+  $('nameBtn').disabled = true;
+  show('f8');
+  burst(30, W / 2, H * 0.5);
+  $('oppName').textContent = chosen.opp;
+  cheer();
+  setTimeout(() => $('nameInput').focus(), 700);
+}
+
+$('nameInput').addEventListener('input', e => {
+  $('nameBtn').disabled = e.target.value.trim().length === 0;
+});
+$('nameInput').addEventListener('keydown', e => {
+  if (e.key === 'Enter' && !$('nameBtn').disabled) makeTicket();
+});
+
+function makeTicket() {
+  const name = $('nameInput').value.trim();
+  if (!chosen || !name) return;
+  $('tName').textContent = name;
+  $('tGame').textContent = 'Perth Wildcats vs ' + chosen.opp;
+  $('tDate').textContent = chosen.date;
+  $('pair').style.opacity = 0;
+  show('f9');
+  later(500, () => burst(90));
+}
+
+show('f0');
+</script>
+</body>
+</html>
